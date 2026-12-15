@@ -14,6 +14,8 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import androidx.core.content.FileProvider
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -38,7 +40,7 @@ object DeviceIntentHelper {
 
         val webIntent = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("https://www.youtube.com")
+            "https://www.youtube.com".toUri()
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -48,9 +50,9 @@ object DeviceIntentHelper {
     fun openGoogleSearch(context: Context, query: String): Boolean {
         val encoded = Uri.encode(query.trim())
         val uri = if (encoded.isBlank()) {
-            Uri.parse("https://www.google.com")
+            "https://www.google.com".toUri()
         } else {
-            Uri.parse("https://www.google.com/search?q=$encoded")
+            "https://www.google.com/search?q=$encoded".toUri()
         }
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -159,11 +161,9 @@ object DeviceIntentHelper {
                 raw
             } else {
                 val scale = maxDimensionPx.toFloat() / maxSide.toFloat()
-                Bitmap.createScaledBitmap(
-                    raw,
+                raw.scale(
                     (raw.width * scale).roundToInt().coerceAtLeast(1),
-                    (raw.height * scale).roundToInt().coerceAtLeast(1),
-                    true
+                    (raw.height * scale).roundToInt().coerceAtLeast(1)
                 )
             }
         } catch (_: Exception) {

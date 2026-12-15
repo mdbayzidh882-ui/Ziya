@@ -75,7 +75,8 @@ data class ZiyaPersistedSettings(
     val manualOfflineOverride: Boolean = false
 )
 
-class ZiyaPreferencesRepository(private val context: Context) {
+class ZiyaPreferencesRepository(context: Context) {
+    private val appContext: Context = context.applicationContext
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language")
@@ -99,12 +100,12 @@ class ZiyaPreferencesRepository(private val context: Context) {
     }
 
     private val chatHistoryFile: File
-        get() = File(context.filesDir, "ziya_chat_history.json")
+        get() = File(appContext.filesDir, "ziya_chat_history.json")
 
     private val favoriteStoriesFile: File
-        get() = File(context.filesDir, "ziya_favorite_stories.json")
+        get() = File(appContext.filesDir, "ziya_favorite_stories.json")
 
-    val settingsFlow: Flow<ZiyaPersistedSettings> = context.ziyaDataStore.data.map { prefs ->
+    val settingsFlow: Flow<ZiyaPersistedSettings> = appContext.ziyaDataStore.data.map { prefs ->
         val lang = if (prefs[Keys.LANGUAGE] == AppLanguage.BN.code) AppLanguage.BN else AppLanguage.EN
         val accent = when (prefs[Keys.ACCENT_THEME]) {
             NeonAccentTheme.PURPLE.key -> NeonAccentTheme.PURPLE
@@ -138,49 +139,49 @@ class ZiyaPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setLanguage(language: AppLanguage) {
-        context.ziyaDataStore.edit { it[Keys.LANGUAGE] = language.code }
+        appContext.ziyaDataStore.edit { it[Keys.LANGUAGE] = language.code }
     }
 
     suspend fun setMicAllowed(allowed: Boolean) {
-        context.ziyaDataStore.edit { it[Keys.MIC_ALLOWED] = allowed }
+        appContext.ziyaDataStore.edit { it[Keys.MIC_ALLOWED] = allowed }
     }
 
     suspend fun setCameraAllowed(allowed: Boolean) {
-        context.ziyaDataStore.edit { it[Keys.CAMERA_ALLOWED] = allowed }
+        appContext.ziyaDataStore.edit { it[Keys.CAMERA_ALLOWED] = allowed }
     }
 
     suspend fun setMemoryEnabled(enabled: Boolean) {
-        context.ziyaDataStore.edit { it[Keys.MEMORY_ENABLED] = enabled }
+        appContext.ziyaDataStore.edit { it[Keys.MEMORY_ENABLED] = enabled }
     }
 
     suspend fun saveMemories(memories: List<MemoryItem>) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it[Keys.MEMORIES] = encodeMemories(memories)
         }
     }
 
     suspend fun saveTasks(tasks: List<PlannerTask>) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it[Keys.TASKS] = encodeTasks(tasks)
         }
     }
 
     suspend fun updateProfile(name: String, email: String) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it[Keys.USER_NAME] = name.trim().ifBlank { "Ziya Explorer" }
             it[Keys.USER_EMAIL] = email.trim().ifBlank { "explorer@ziya.ai" }
         }
     }
 
     suspend fun setProfilePhotoUri(uri: String?) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             if (uri == null) it.remove(Keys.PROFILE_PHOTO_URI)
             else it[Keys.PROFILE_PHOTO_URI] = uri
         }
     }
 
     suspend fun resetProfile() {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it.remove(Keys.USER_NAME)
             it.remove(Keys.USER_EMAIL)
             it.remove(Keys.PROFILE_PHOTO_URI)
@@ -188,7 +189,7 @@ class ZiyaPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setVoiceParams(speechRate: Float, pitch: Float, autoSpeak: Boolean) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it[Keys.VOICE_SPEECH_RATE] = speechRate
             it[Keys.VOICE_PITCH] = pitch
             it[Keys.AUTO_SPEAK_REPLIES] = autoSpeak
@@ -196,27 +197,27 @@ class ZiyaPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setSelectedVoiceName(voiceName: String?) {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             if (voiceName.isNullOrBlank()) it.remove(Keys.SELECTED_VOICE_NAME)
             else it[Keys.SELECTED_VOICE_NAME] = voiceName
         }
     }
 
     suspend fun setAccentTheme(theme: NeonAccentTheme) {
-        context.ziyaDataStore.edit { it[Keys.ACCENT_THEME] = theme.key }
+        appContext.ziyaDataStore.edit { it[Keys.ACCENT_THEME] = theme.key }
     }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
-        context.ziyaDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+        appContext.ziyaDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
     }
 
     suspend fun setManualOfflineOverride(offline: Boolean) {
-        context.ziyaDataStore.edit { it[Keys.MANUAL_OFFLINE_OVERRIDE] = offline }
+        appContext.ziyaDataStore.edit { it[Keys.MANUAL_OFFLINE_OVERRIDE] = offline }
     }
 
     suspend fun incrementFreeTierUsage() {
         val today = currentDateKey()
-        context.ziyaDataStore.edit { prefs ->
+        appContext.ziyaDataStore.edit { prefs ->
             val current = if (prefs[Keys.FREE_TIER_USAGE_DATE] == today) {
                 prefs[Keys.FREE_TIER_REQUESTS_TODAY] ?: 0
             } else {
@@ -228,14 +229,14 @@ class ZiyaPreferencesRepository(private val context: Context) {
     }
 
     suspend fun clearMemoryAndTasks() {
-        context.ziyaDataStore.edit {
+        appContext.ziyaDataStore.edit {
             it.remove(Keys.MEMORIES)
             it.remove(Keys.TASKS)
         }
     }
 
     suspend fun resetAllForTests() {
-        context.ziyaDataStore.edit { it.clear() }
+        appContext.ziyaDataStore.edit { it.clear() }
         withContext(Dispatchers.IO) {
             runCatching { chatHistoryFile.delete() }
             runCatching { favoriteStoriesFile.delete() }

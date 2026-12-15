@@ -1,5 +1,6 @@
 package com.example.core.ai
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -1154,12 +1155,15 @@ class HybridAiAssistantEngine(
 }
 
 object ZiyaServiceLocator {
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var repositoryInstance: ZiyaPreferencesRepository? = null
 
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var connectivityInstance: AndroidConnectivityMonitor? = null
 
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var hybridEngineInstance: HybridAiAssistantEngine? = null
 

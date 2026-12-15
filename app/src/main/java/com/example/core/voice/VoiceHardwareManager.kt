@@ -250,7 +250,8 @@ class VoiceHardwareManager(
                         SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
                             if (language == AppLanguage.BN) "অফলাইন ভয়েস প্যাক না থাকায় নেটওয়ার্ক প্রয়োজন, অথবা নিচের কমান্ড ব্যবহার করুন।"
                             else "Network needed unless an offline speech pack is installed. You can also type commands below."
-                        12, 13 -> // ERROR_LANGUAGE_NOT_SUPPORTED (12), ERROR_LANGUAGE_UNAVAILABLE (13)
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
                             if (language == AppLanguage.BN) {
                                 "এই ভাষার অফলাইন ভয়েস প্যাক ডিভাইসে ডাউনলোড করা নেই। নিচে লিখে কমান্ড দিন বা অনলাইন চালু করুন।"
                             } else {
