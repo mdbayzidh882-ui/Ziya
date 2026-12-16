@@ -29,25 +29,45 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: ${{ runner.os }}-robolectric-sdk-36
 
-      - name: Accept Android SDK licenses
+      - name: Accept Android SDK licenses and ensure API 36.1 SDK
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           SDK_MGR="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
           if [ -n "$SDK_MGR" ]; then
             yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+            "$SDK_MGR" "platforms;android-36.1" "build-tools;36.0.0" > /dev/null 2>&1 || true
           fi
 
-      - name: Restore debug keystore
+      - name: Pre-fetch Robolectric SDK 36 jar if not cached
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+          ROBO_DIR="$HOME/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
+          BASE_URL="https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
+          if [ ! -f "$ROBO_DIR/android-all-instrumented-16-robolectric-13921718-i7.jar" ]; then
+            mkdir -p "$ROBO_DIR"
+            curl -fsSL --retry 3 "$BASE_URL/android-all-instrumented-16-robolectric-13921718-i7.jar" -o "$ROBO_DIR/android-all-instrumented-16-robolectric-13921718-i7.jar"
+            curl -fsSL --retry 3 "$BASE_URL/android-all-instrumented-16-robolectric-13921718-i7.jar.sha512" -o "$ROBO_DIR/android-all-instrumented-16-robolectric-13921718-i7.jar.sha512"
+            curl -fsSL --retry 3 "$BASE_URL/android-all-instrumented-16-robolectric-13921718-i7.pom" -o "$ROBO_DIR/android-all-instrumented-16-robolectric-13921718-i7.pom"
+            curl -fsSL --retry 3 "$BASE_URL/android-all-instrumented-16-robolectric-13921718-i7.pom.sha512" -o "$ROBO_DIR/android-all-instrumented-16-robolectric-13921718-i7.pom.sha512"
+          fi
+
+      - name: Restore or generate debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Run unit tests, Lint, and build Debug APK
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain --stacktrace
 
       - name: Upload Debug APK
         if: success()
